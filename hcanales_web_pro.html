@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HCanales Web Pro — Diseño Hidráulico de Canales Abiertos</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Configuración de estilos -->
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f4f6f9;
+      color: #0f172a;
+    }
+    /* Estilos de impresión limpios para Memoria de Cálculo */
+    @media print {
+      body {
+        background-color: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        break-inside: avoid;
+      }
+      .print-grid {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 1rem !important;
+      }
+    }
+    /* Estilo sutil para inputs numéricos */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+    .tab-active {
+      background-color: #0284c7;
+      color: #ffffff;
+      border-color: #0284c7;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+    }
+    .tab-inactive {
+      background-color: #ffffff;
+      color: #334155;
+      border-color: #cbd5e1;
+    }
+    .tab-inactive:hover {
+      background-color: #f0f9ff;
+      border-color: #7dd3fc;
+      color: #0369a1;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ENCABEZADO -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Logo SVG Hidráulico -->
+        <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 4-2.5 5-1" />
+            <path d="M2 17c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 4-2.5 5-1" />
+            <path d="M3 6l3 14h12l3-14" opacity="0.45" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight text-slate-900">HCanales <span class="text-sky-600">Web Pro</span></h1>
+          <p class="text-xs text-slate-500 font-medium">Diseño hidráulico de canales abiertos · Ecuación de Manning y Energía Específica</p>
+        </div>
+      </div>
+
+      <!-- Acciones rápidas -->
+      <div class="flex items-center gap-2 no-print">
+        <button id="btnReset" type="button" class="px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Restablecer
+        </button>
+        <button id="btnPrint" type="button" class="px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg shadow-sm transition-colors flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          Imprimir Memoria
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+
+    <!-- SELECTOR DE TIPO DE SECCIÓN -->
+    <section class="no-print">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Tipo de sección transversal</span>
+        <span class="text-xs text-slate-400">Haz clic para cambiar y cargar ejemplo precargado</span>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="sectionTabs">
+        <!-- Trapezoidal -->
+        <button data-section="trapezoidal" class="tab-btn tab-active border rounded-xl p-3 flex items-center gap-3 transition-all text-left">
+          <svg class="w-9 h-7 shrink-0" viewBox="0 0 40 28" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M4 5l6 18h20l6-18" stroke-linejoin="round" />
+            <path d="M6.7 13h26.6" stroke-dasharray="2 2" opacity="0.7" />
+          </svg>
+          <div>
+            <div class="font-bold text-sm leading-tight">Trapezoidal</div>
+            <div class="text-[11px] opacity-80">Q, b, Z, n, S</div>
+          </div>
+        </button>
+        <!-- Rectangular -->
+        <button data-section="rectangular" class="tab-btn tab-inactive border rounded-xl p-3 flex items-center gap-3 transition-all text-left">
+          <svg class="w-9 h-7 shrink-0" viewBox="0 0 40 28" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M9 5v18h22V5" stroke-linejoin="round" />
+            <path d="M9 13h22" stroke-dasharray="2 2" opacity="0.7" />
+          </svg>
+          <div>
+            <div class="font-bold text-sm leading-tight">Rectangular</div>
+            <div class="text-[11px] opacity-80">Q, b, n, S</div>
+          </div>
+        </button>
+        <!-- Triangular -->
+        <button data-section="triangular" class="tab-btn tab-inactive border rounded-xl p-3 flex items-center gap-3 transition-all text-left">
+          <svg class="w-9 h-7 shrink-0" viewBox="0 0 40 28" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M5 5l15 18L35 5" stroke-linejoin="round" />
+            <path d="M11.6 13h16.8" stroke-dasharray="2 2" opacity="0.7" />
+          </svg>
+          <div>
+            <div class="font-bold text-sm leading-tight">Triangular</div>
+            <div class="text-[11px] opacity-80">Q, Z, n, S</div>
+          </div>
+        </button>
+        <!-- Circular -->
+        <button data-section="circular" class="tab-btn tab-inactive border rounded-xl p-3 flex items-center gap-3 transition-all text-left">
+          <svg class="w-9 h-7 shrink-0" viewBox="0 0 40 28" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="20" cy="14" r="10.5" />
+            <path d="M10.2 16h19.6" stroke-dasharray="2 2" opacity="0.7" />
+          </svg>
+          <div>
+            <div class="font-bold text-sm leading-tight">Circular</div>
+            <div class="text-[11px] opacity-80">Q, D, n, S</div>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ALERTA DINÁMICA (ERRORES / CAPACIDAD EXCEDIDA) -->
+    <div id="alertBox" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900 text-sm flex items-start gap-2.5">
+      <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+      <span id="alertText"></span>
+    </div>
+
+    <!-- PANEL PRINCIPAL: DATOS + RESULTADOS -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- COLUMNA IZQUIERDA: DATOS DE ENTRADA -->
+      <div class="lg:col-span-4 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 print-card">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-slate-900">Datos de entrada</h2>
+            <span id="badgeSeccion" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200">
+              Trapezoidal
+            </span>
+          </div>
+
+          <div class="space-y-4">
+            <!-- Caudal Q -->
+            <div>
+              <label for="inputQ" class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                <span>Caudal de diseño (Q)</span>
+                <span class="text-slate-400">m³/s</span>
+              </label>
+              <input id="inputQ" type="number" step="0.05" min="0.001" value="3.5"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500" />
+            </div>
+
+            <!-- Ancho de solera b -->
+            <div id="groupB">
+              <label for="inputB" class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                <span>Ancho de solera (b)</span>
+                <span class="text-slate-400">m</span>
+              </label>
+              <input id="inputB" type="number" step="0.1" min="0.05" value="2.0"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500" />
+            </div>
+
+            <!-- Diámetro D (solo circular) -->
+            <div id="groupD" class="hidden">
+              <label for="inputD" class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                <span>Diámetro interior (D)</span>
+                <span class="text-slate-400">m</span>
+              </label>
+              <input id="inputD" type="number" step="0.05" min="0.05" value="1.2"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500" />
+            </div>
+
+            <!-- Talud Z (trapezoidal y triangular) -->
+            <div id="groupZ">
+              <label for="inputZ" class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                <span>Talud lateral (Z = H:1V)</span>
+                <span class="text-slate-400">adim.</span>
+              </label>
+              <input id="inputZ" type="number" step="0.1" min="0" value="1.5"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500" />
+            </div>
+
+            <!-- Rugosidad de Manning n + Selector rápido -->
+            <div>
+              <label for="inputN" class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                <span>Rugosidad de Manning (n)</span>
+                <span class="text-slate-400">s/m^(1/3)</span>
+              </label>
+              <input id="inputN" type="number" step="0.001" min="0.005" max="0.2" value="0.014"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 mb-2" />
+              <select id="selectMaterial" class="no-print w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                <option value="">Selector rápido de material…</option>
+                <option value="0.010">PVC / PEAD liso (n = 0.010)</option>
+                <option value="0.013">Concreto liso / acabado fino (n = 0.013)</option>
+                <option value="0.014" selected>Concreto sin pulir (n = 0.014)</option>
+                <option value="0.017">Concreto con encofrado rugoso (n = 0.017)</option>
+                <option value="0.020">Mampostería / piedra labrada (n = 0.020)</option>
+                <option value="0.025">Tierra limpia, sección regular (n = 0.025)</option>
+                <option value="0.030">Tierra con algo de vegetación (n = 0.030)</option>
+              </select>
+            </div>
+
+            <!-- Pendiente S -->
+            <div>
+              <label for="inputS" class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                <span>Pendiente longitudinal (S)</span>
+                <span class="text-slate-400">m/m</span>
+              </label>
+              <input id="inputS" type="number" step="0.0005" min="0.00001" value="0.0015"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500" />
+              <p id="slopePercent" class="text-[11px] text-slate-500 mt-1">Equivale a 0.150 % (1.500 ‰)</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- REFERENCIA RÁPIDA DE ESTADO DEL FLUJO -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 print-card">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-slate-800">Régimen de flujo</h3>
+            <span id="flowBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+              Subcrítico
+            </span>
+          </div>
+          <p id="flowDesc" class="text-xs text-slate-600 leading-relaxed">
+            La profundidad normal (yₙ) es mayor que la crítica (y꜀). El flujo es tranquilo y controlado aguas abajo.
+          </p>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA: KPIs + TABLA DE RESULTADOS -->
+      <div class="lg:col-span-8 space-y-6">
+
+        <!-- TARJETAS KPI PRINCIPALES -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 print-card">
+            <div class="text-xs font-semibold text-slate-500 mb-1">Tirante Normal (yₙ)</div>
+            <div class="text-2xl font-extrabold text-sky-700" id="kpiYn">—</div>
+            <div class="text-[11px] text-slate-400">metros (m)</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 print-card">
+            <div class="text-xs font-semibold text-slate-500 mb-1">Tirante Crítico (y꜀)</div>
+            <div class="text-2xl font-extrabold text-orange-600" id="kpiYc">—</div>
+            <div class="text-[11px] text-slate-400">metros (m)</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 print-card">
+            <div class="text-xs font-semibold text-slate-500 mb-1">Velocidad Media (V)</div>
+            <div class="text-2xl font-extrabold text-slate-900" id="kpiV">—</div>
+            <div class="text-[11px] text-slate-400">m/s</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 print-card">
+            <div class="text-xs font-semibold text-slate-500 mb-1">Núm. de Froude (Fr)</div>
+            <div class="text-2xl font-extrabold text-slate-900" id="kpiFr">—</div>
+            <div class="text-[11px] text-slate-400">adimensional</div>
+          </div>
+        </div>
+
+        <!-- TABLA DETALLADA DE PARÁMETROS HIDRÁULICOS -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 print-card">
+          <h2 class="text-base font-bold text-slate-900 mb-3">Parámetros hidráulicos calculados</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-sm">
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="text-xs text-slate-500">Área hidráulica (A)</div>
+              <div class="font-bold text-slate-900 mt-0.5"><span id="resA">—</span> <span class="text-xs font-normal text-slate-500">m²</span></div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="text-xs text-slate-500">Perímetro mojado (P)</div>
+              <div class="font-bold text-slate-900 mt-0.5"><span id="resP">—</span> <span class="text-xs font-normal text-slate-500">m</span></div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="text-xs text-slate-500">Radio hidráulico (R)</div>
+              <div class="font-bold text-slate-900 mt-0.5"><span id="resR">—</span> <span class="text-xs font-normal text-slate-500">m</span></div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="text-xs text-slate-500">Espejo de agua (T)</div>
+              <div class="font-bold text-slate-900 mt-0.5"><span id="resT">—</span> <span class="text-xs font-normal text-slate-500">m</span></div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="text-xs text-slate-500">Energía específica (E)</div>
+              <div class="font-bold text-slate-900 mt-0.5"><span id="resE">—</span> <span class="text-xs font-normal text-slate-500">m</span></div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="text-xs text-slate-500">Energía mínima (Eₘᵢₙ)</div>
+              <div class="font-bold text-slate-900 mt-0.5"><span id="resEmin">—</span> <span class="text-xs font-normal text-slate-500">m</span></div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="text-xs text-slate-500">Pendiente crítica (S꜀)</div>
+              <div class="font-bold text-slate-900 mt-0.5"><span id="resSc">—</span> <span class="text-xs font-normal text-slate-500">m/m</span></div>
+            </div>
+            <div id="cardLlenado" class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="text-xs text-slate-500" id="labelExtra">Tirante hidráulico (Dₕ)</div>
+              <div class="font-bold text-slate-900 mt-0.5"><span id="resExtra">—</span> <span class="text-xs font-normal text-slate-500" id="unitExtra">m</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- GRÁFICOS TÉCNICOS: SECCIÓN TRANSVERSAL + CURVA DE ENERGÍA -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 print-grid">
+
+          <!-- Dibujo Técnico en vivo (SVG) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 print-card flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-bold text-slate-900">Sección transversal en vivo</h2>
+              <div class="flex items-center gap-3 text-[11px] font-medium">
+                <span class="flex items-center gap-1"><span class="w-3 h-2 rounded-sm bg-sky-400/60 border border-sky-600 inline-block"></span> yₙ</span>
+                <span class="flex items-center gap-1"><span class="w-3 border-t-2 border-dashed border-orange-500 inline-block"></span> y꜀</span>
+              </div>
+            </div>
+            <div class="flex-1 flex items-center justify-center bg-slate-50/70 rounded-xl border border-slate-100 p-2 min-h-[290px]">
+              <svg id="svgSection" viewBox="0 0 460 300" class="w-full h-auto max-h-[300px]"></svg>
+            </div>
+          </div>
+
+          <!-- Curva de Energía Específica (SVG) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 print-card flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-bold text-slate-900">Curva de energía específica (E vs y)</h2>
+              <div class="flex items-center gap-3 text-[11px] font-medium">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></span> yₙ</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block"></span> y꜀</span>
+              </div>
+            </div>
+            <div class="flex-1 flex items-center justify-center bg-slate-50/70 rounded-xl border border-slate-100 p-2 min-h-[290px]">
+              <svg id="svgEnergy" viewBox="0 0 460 300" class="w-full h-auto max-h-[300px]"></svg>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="bg-white border-t border-slate-200 mt-6 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>© HCanales Web Pro · Herramienta de cálculo hidráulico en el navegador (g = 9.81 m/s²).</span>
+      <span>Verifique siempre los resultados finales según la normativa local vigente.</span>
+    </div>
+  </footer>
+
+  <!-- LÓGICA HIDRÁULICA Y RENDERIZADO EN JAVASCRIPT -->
+  <script>
+    const G = 9.81;
+
+    // Valores de ejemplo precargados por sección
+    const DEFAULTS = {
+      trapezoidal: { Q: 3.5, b: 2.0, Z: 1.5, D: 1.2, n: 0.014, S: 0.0015 },
+      rectangular: { Q: 2.8, b: 2.0, Z: 0,   D: 1.2, n: 0.013, S: 0.0020 },
+      triangular:  { Q: 1.2, b: 0,   Z: 1.0, D: 1.2, n: 0.014, S: 0.0030 },
+      circular:    { Q: 0.85, b: 0,  Z: 0,   D: 1.2, n: 0.013, S: 0.0025 }
+    };
+
+    let currentSection = 'trapezoidal';
+
+    // Referencias DOM
+    const elQ = document.getElementById('inputQ');
+    const elB = document.getElementById('inputB');
+    const elD = document.getElementById('inputD');
+    const elZ = document.getElementById('inputZ');
+    const elN = document.getElementById('inputN');
+    const elS = document.getElementById('inputS');
+    const elMat = document.getElementById('selectMaterial');
+
+    const groupB = document.getElementById('groupB');
+    const groupD = document.getElementById('groupD');
+    const groupZ = document.getElementById('groupZ');
+
+    const alertBox = document.getElementById('alertBox');
+    const alertText = document.getElementById('alertText');
+
+    // Propiedades geométricas según tipo de sección
+    function geomProps(section, y, p) {
+      if (y <= 0) return { A: 0, P: 0, R: 0, T: 0 };
+
+      if (section === 'trapezoidal') {
+        const b = p.b, Z = p.Z;
+        const A = (b + Z * y) * y;
+        const P = b + 2 * y * Math.sqrt(1 + Z * Z);
+        const T = b + 2 * Z * y;
+        return { A, P, R: A / P, T };
+      }
+      if (section === 'rectangular') {
+        const b = p.b;
+        const A = b * y;
+        const P = b + 2 * y;
+        const T = b;
+        return { A, P, R: A / P, T };
+      }
+      if (section === 'triangular') {
+        const Z = p.Z;
+        const A = Z * y * y;
+        const P = 2 * y * Math.sqrt(1 + Z * Z);
+        const T = 2 * Z * y;
+        return { A, P, R: A / P, T };
+      }
+      if (section === 'circular') {
+        const D = p.D;
+        const yy = Math.min(Math.max(y, 1e-6), D - 1e-6);
+        const theta = 2 * Math.acos(1 - (2 * yy) / D);
+        const A = (D * D / 8) * (theta - Math.sin(theta));
+        const P = (D * theta) / 2;
+        const T = D * Math.sin(theta / 2);
+        return { A, P, R: A / P, T };
+      }
+      return { A: 0, P: 0, R: 0, T: 0 };
+    }
+
+    // Ecuación de Manning: devuelve Q para un tirante y
+    function manningQ(section, y, p) {
+      const g = geomProps(section, y, p);
+      if (g.A <= 0 || g.R <= 0) return 0;
+      return (1 / p.n) * g.A * Math.pow(g.R, 2 / 3) * Math.sqrt(p.S);
+    }
+
+    // Método de bisección robusto
+    function solveBisection(fn, low, high, maxIter = 120, tol = 1e-7) {
+      let a = low, b = high;
+      let fa = fn(a);
+      for (let i = 0; i < maxIter; i++) {
+        const mid = 0.5 * (a + b);
+        const fm = fn(mid);
+        if (Math.abs(fm) < tol || Math.abs(b - a) < tol) return mid;
+        if (fa * fm <= 0) {
+          b = mid;
+        } else {
+          a = mid;
+          fa = fm;
+        }
+      }
+      return 0.5 * (a + b);
+    }
+
+    // Calcular tirante normal (yn)
+    function solveNormalDepth(section, p) {
+      if (section === 'circular') {
+        // En circular, Qmax ocurre aproximadamente en y/D ≈ 0.938
+        const qMax = manningQ('circular', 0.93818 * p.D, p);
+        if (p.Q > qMax) return { yn: null, qMax, overflow: true };
+        const yn = solveBisection(
+          y => manningQ('circular', y, p) - p.Q,
+          1e-5,
+          0.93818 * p.D
+        );
+        return { yn, qMax, overflow: false };
+      } else {
+        let high = 0.5;
+        while (manningQ(section, high, p) < p.Q && high < 200) high *= 2;
+        const yn = solveBisection(
+          y => manningQ(section, y, p) - p.Q,
+          1e-6,
+          high
+        );
+        return { yn, qMax: null, overflow: false };
+      }
+    }
+
+    // Calcular tirante crítico (yc) -> Fr^2 - 1 = Q^2*T / (g*A^3) - 1 = 0
+    function solveCriticalDepth(section, p) {
+      const fCrit = y => {
+        const g = geomProps(section, y, p);
+        if (g.A <= 0) return 1e9;
+        return (p.Q * p.Q * g.T) / (G * Math.pow(g.A, 3)) - 1;
+      };
+      if (section === 'circular') {
+        if (fCrit(0.995 * p.D) > 0) return null;
+        return solveBisection(fCrit, 1e-5, 0.995 * p.D);
+      } else {
+        let high = 0.5;
+        while (fCrit(high) > 0 && high < 200) high *= 2;
+        return solveBisection(fCrit, 1e-6, high);
+      }
+    }
+
+    function showAlert(msg) {
+      alertText.textContent = msg;
+      alertBox.classList.remove('hidden');
+    }
+    function hideAlert() {
+      alertBox.classList.add('hidden');
+    }
+
+    function updateVisibility() {
+      groupB.classList.toggle('hidden', currentSection === 'triangular' || currentSection === 'circular');
+      groupZ.classList.toggle('hidden', currentSection === 'rectangular' || currentSection === 'circular');
+      groupD.classList.toggle('hidden', currentSection !== 'circular');
+
+      const names = {
+        trapezoidal: 'Trapezoidal',
+        rectangular: 'Rectangular',
+        triangular: 'Triangular',
+        circular: 'Circular'
+      };
+      document.getElementById('badgeSeccion').textContent = names[currentSection];
+    }
+
+    function loadDefaults(section) {
+      const d = DEFAULTS[section];
+      elQ.value = d.Q;
+      elB.value = d.b;
+      elZ.value = d.Z;
+      elD.value = d.D;
+      elN.value = d.n;
+      elS.value = d.S;
+      elMat.value = d.n.toFixed(3);
+    }
+
+    // Cálculo principal y actualización de interfaz
+    function calculate() {
+      hideAlert();
+      const p = {
+        Q: parseFloat(elQ.value),
+        b: parseFloat(elB.value),
+        D: parseFloat(elD.value),
+        Z: parseFloat(elZ.value),
+        n: parseFloat(elN.value),
+        S: parseFloat(elS.value)
+      };
+
+      document.getElementById('slopePercent').textContent =
+        isFinite(p.S) && p.S > 0
+          ? `Equivale a ${(p.S * 100).toFixed(3)} % (${(p.S * 1000).toFixed(3)} ‰)`
+          : 'Ingrese una pendiente positiva';
+
+      // Validaciones básicas
+      if (!(p.Q > 0) || !(p.n > 0) || !(p.S > 0)) {
+        showAlert('Ingrese valores positivos válidos para Q, n y S.');
+        return;
+      }
+      if ((currentSection === 'trapezoidal' || currentSection === 'rectangular') && !(p.b > 0)) {
+        showAlert('El ancho de solera (b) debe ser mayor que cero.');
+        return;
+      }
+      if (currentSection === 'triangular' && !(p.Z > 0)) {
+        showAlert('En una sección triangular el talud (Z) debe ser mayor que cero.');
+        return;
+      }
+      if (currentSection === 'trapezoidal' && p.Z < 0) {
+        showAlert('El talud (Z) no puede ser negativo.');
+        return;
+      }
+      if (currentSection === 'circular' && !(p.D > 0)) {
+        showAlert('El diámetro (D) debe ser mayor que cero.');
+        return;
+      }
+
+      const normRes = solveNormalDepth(currentSection, p);
+      if (normRes.overflow) {
+        showAlert(
+          `El caudal ingresado (Q = ${p.Q.toFixed(3)} m³/s) excede la capacidad máxima a flujo libre de la tubería (Qₘₐₓ ≈ ${normRes.qMax.toFixed(3)} m³/s para y/D = 0.938). Aumente el diámetro D o la pendiente S.`
+        );
+        document.getElementById('kpiYn').textContent = 'Lleno';
+        document.getElementById('kpiYc').textContent = '—';
+        document.getElementById('kpiV').textContent = '—';
+        document.getElementById('kpiFr').textContent = '—';
+        return;
+      }
+
+      const yn = normRes.yn;
+      const yc = solveCriticalDepth(currentSection, p);
+      const gn = geomProps(currentSection, yn, p);
+      const V = p.Q / gn.A;
+      const Dh = gn.A / gn.T;
+      const Fr = V / Math.sqrt(G * Dh);
+      const E = yn + (V * V) / (2 * G);
+
+      let Emin = null, Sc = null;
+      if (yc !== null) {
+        const gc = geomProps(currentSection, yc, p);
+        const Vc = p.Q / gc.A;
+        Emin = yc + (Vc * Vc) / (2 * G);
+        Sc = Math.pow((p.Q * p.n) / (gc.A * Math.pow(gc.R, 2 / 3)), 2);
+      }
+
+      // Actualizar KPIs
+      document.getElementById('kpiYn').textContent = yn.toFixed(3);
+      document.getElementById('kpiYc').textContent = yc !== null ? yc.toFixed(3) : '—';
+      document.getElementById('kpiV').textContent = V.toFixed(3);
+      document.getElementById('kpiFr').textContent = Fr.toFixed(3);
+
+      // Actualizar parámetros
+      document.getElementById('resA').textContent = gn.A.toFixed(3);
+      document.getElementById('resP').textContent = gn.P.toFixed(3);
+      document.getElementById('resR').textContent = gn.R.toFixed(3);
+      document.getElementById('resT').textContent = gn.T.toFixed(3);
+      document.getElementById('resE').textContent = E.toFixed(3);
+      document.getElementById('resEmin').textContent = Emin !== null ? Emin.toFixed(3) : '—';
+      document.getElementById('resSc').textContent = Sc !== null ? Sc.toFixed(5) : '—';
+
+      if (currentSection === 'circular') {
+        document.getElementById('labelExtra').textContent = 'Relación de llenado (y/D)';
+        document.getElementById('resExtra').textContent = ((yn / p.D) * 100).toFixed(1);
+        document.getElementById('unitExtra').textContent = '%';
+      } else {
+        document.getElementById('labelExtra').textContent = 'Tirante hidráulico (Dₕ)';
+        document.getElementById('resExtra').textContent = Dh.toFixed(3);
+        document.getElementById('unitExtra').textContent = 'm';
+      }
+
+      // Estado del flujo
+      const flowBadge = document.getElementById('flowBadge');
+      const flowDesc = document.getElementById('flowDesc');
+      if (Math.abs(Fr - 1) < 0.02) {
+        flowBadge.textContent = 'Crítico';
+        flowBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+        flowDesc.textContent = 'El número de Froude es ≈ 1. El flujo está en el punto de energía específica mínima y puede ser inestable.';
+      } else if (Fr < 1) {
+        flowBadge.textContent = 'Subcrítico';
+        flowBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+        flowDesc.textContent = 'El tirante normal (yₙ) es mayor que el crítico (y꜀). El flujo es tranquilo y controlado aguas abajo.';
+      } else {
+        flowBadge.textContent = 'Supercrítico';
+        flowBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-200';
+        flowDesc.textContent = 'El tirante normal (yₙ) es menor que el crítico (y꜀). El flujo es rápido, con alta velocidad y controlado aguas arriba.';
+      }
+
+      // Dibujar gráficos
+      drawSectionSVG(currentSection, p, yn, yc, gn.T);
+      drawEnergySVG(currentSection, p, yn, yc, E, Emin);
+    }
+
+    // Dibujo técnico de la sección transversal en SVG
+    function drawSectionSVG(section, p, yn, yc, Tnorm) {
+      const svg = document.getElementById('svgSection');
+      const W = 460, H = 300;
+      const padX = 70, padTop = 45, padBot = 55;
+      const drawW = W - 2 * padX;
+      const drawH = H - padTop - padBot;
+
+      let content = '';
+
+      if (section === 'circular') {
+        const D = p.D;
+        const rPx = Math.min(drawW, drawH) * 0.44;
+        const cx = W / 2;
+        const cy = padTop + drawH / 2 + 5;
+        const scale = (2 * rPx) / D;
+        const bottomY = cy + rPx;
+
+        const yWater = bottomY - yn * scale;
+        const yCrit = yc !== null ? bottomY - yc * scale : null;
+
+        // ClipPath circular para el agua
+        content += `
+          <defs>
+            <clipPath id="clipPipe">
+              <circle cx="${cx}" cy="${cy}" r="${rPx - 1.5}" />
+            </clipPath>
+          </defs>
+          <circle cx="${cx}" cy="${cy}" r="${rPx}" fill="#e2e8f0" stroke="#334155" stroke-width="3" />
+          <rect x="${cx - rPx}" y="${yWater}" width="${2 * rPx}" height="${bottomY - yWater + 4}"
+                fill="rgba(14, 165, 233, 0.42)" clip-path="url(#clipPipe)" />
+          <line x1="${cx - rPx}" y1="${yWater}" x2="${cx + rPx}" y2="${yWater}"
+                stroke="#0284c7" stroke-width="2.2" clip-path="url(#clipPipe)" />
+        `;
+
+        if (yCrit !== null) {
+          content += `
+            <line x1="${cx - rPx}" y1="${yCrit}" x2="${cx + rPx}" y2="${yCrit}"
+                  stroke="#ea580c" stroke-width="2" stroke-dasharray="6 4" clip-path="url(#clipPipe)" />
+          `;
+        }
+
+        // Cota de diámetro D
+        content += `
+          <line x1="${cx - rPx - 20}" y1="${cy - rPx}" x2="${cx - rPx - 20}" y2="${bottomY}" stroke="#475569" stroke-width="1.2" />
+          <line x1="${cx - rPx - 25}" y1="${cy - rPx}" x2="${cx - rPx - 15}" y2="${cy - rPx}" stroke="#475569" stroke-width="1.2" />
+          <line x1="${cx - rPx - 25}" y1="${bottomY}" x2="${cx - rPx - 15}" y2="${bottomY}" stroke="#475569" stroke-width="1.2" />
+          <text x="${cx - rPx - 28}" y="${cy + 4}" text-anchor="end" font-size="11" font-weight="700" fill="#334155">D=${D.toFixed(2)}m</text>
+          <text x="${cx}" y="${bottomY + 26}" text-anchor="middle" font-size="11" font-weight="600" fill="#0369a1">yₙ = ${yn.toFixed(3)} m (${((yn/D)*100).toFixed(1)}%)</text>
+          <text x="${cx}" y="${bottomY + 42}" text-anchor="middle" font-size="11" font-weight="600" fill="#ea580c">${yc !== null ? `y꜀ = ${yc.toFixed(3)} m` : ''}</text>
+        `;
+      } else {
+        const b = section === 'triangular' ? 0 : p.b;
+        const Z = section === 'rectangular' ? 0 : p.Z;
+        const yMax = Math.max(yn, yc || 0) * 1.28;
+        const tMax = b + 2 * Z * yMax;
+
+        const scaleX = drawW / Math.max(tMax, 0.1);
+        const scaleY = drawH / Math.max(yMax, 0.1);
+        const scale = Math.min(scaleX, scaleY);
+
+        const cx = W / 2;
+        const botY = H - padBot;
+        const topY = botY - yMax * scale;
+
+        const xLBot = cx - (b * scale) / 2;
+        const xRBot = cx + (b * scale) / 2;
+        const xLTop = cx - (tMax * scale) / 2;
+        const xRTop = cx + (tMax * scale) / 2;
+
+        // Agua a nivel yn
+        const yW = botY - yn * scale;
+        const tW = b + 2 * Z * yn;
+        const xLW = cx - (tW * scale) / 2;
+        const xRW = cx + (tW * scale) / 2;
+
+        // Talud / relleno exterior sutil
+        content += `
+          <polygon points="${xLTop},${topY} ${xLBot},${botY} ${xRBot},${botY} ${xRTop},${topY}" fill="#f1f5f9" />
+          <polygon points="${xLW},${yW} ${xLBot},${botY} ${xRBot},${botY} ${xRW},${yW}" fill="rgba(14, 165, 233, 0.42)" />
+          <line x1="${xLW}" y1="${yW}" x2="${xRW}" y2="${yW}" stroke="#0284c7" stroke-width="2.4" />
+        `;
+
+        // Línea de tirante crítico yc
+        if (yc !== null) {
+          const yC = botY - yc * scale;
+          const tC = b + 2 * Z * yc;
+          const xLC = cx - (tC * scale) / 2;
+          const xRC = cx + (tC * scale) / 2;
+          content += `
+            <line x1="${xLC}" y1="${yC}" x2="${xRC}" y2="${yC}" stroke="#ea580c" stroke-width="2" stroke-dasharray="6 4" />
+          `;
+        }
+
+        // Contorno del canal
+        content += `
+          <polyline points="${xLTop},${topY} ${xLBot},${botY} ${xRBot},${botY} ${xRTop},${topY}"
+                    fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+        `;
+
+        // Cota de espejo de agua T
+        content += `
+          <line x1="${xLW}" y1="${topY - 12}" x2="${xRW}" y2="${topY - 12}" stroke="#0369a1" stroke-width="1.2" />
+          <line x1="${xLW}" y1="${topY - 17}" x2="${xLW}" y2="${topY - 7}" stroke="#0369a1" stroke-width="1.2" />
+          <line x1="${xRW}" y1="${topY - 17}" x2="${xRW}" y2="${topY - 7}" stroke="#0369a1" stroke-width="1.2" />
+          <text x="${cx}" y="${topY - 18}" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">T = ${Tnorm.toFixed(2)} m</text>
+        `;
+
+        // Cota de solera b (si aplica)
+        if (b > 0) {
+          content += `
+            <line x1="${xLBot}" y1="${botY + 14}" x2="${xRBot}" y2="${botY + 14}" stroke="#334155" stroke-width="1.2" />
+            <line x1="${xLBot}" y1="${botY + 9}" x2="${xLBot}" y2="${botY + 19}" stroke="#334155" stroke-width="1.2" />
+            <line x1="${xRBot}" y1="${botY + 9}" x2="${xRBot}" y2="${botY + 19}" stroke="#334155" stroke-width="1.2" />
+            <text x="${cx}" y="${botY + 30}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">b = ${b.toFixed(2)} m</text>
+          `;
+        } else {
+          content += `<text x="${cx}" y="${botY + 24}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Vértice inferior (b = 0)</text>`;
+        }
+
+        // Etiqueta lateral de yn y Z
+        content += `
+          <text x="${cx}" y="${botY + 46}" text-anchor="middle" font-size="11" font-weight="600" fill="#0284c7">
+            yₙ = ${yn.toFixed(3)} m  ·  <tspan fill="#ea580c">${yc !== null ? `y꜀ = ${yc.toFixed(3)} m` : ''}</tspan>${Z > 0 ? `  ·  <tspan fill="#475569">Z = ${Z.toFixed(2)}</tspan>` : ''}
+          </text>
+        `;
+      }
+
+      svg.innerHTML = content;
+    }
+
+    // Gráfica de la Curva de Energía Específica (E vs y)
+    function drawEnergySVG(section, p, yn, yc, En, Emin) {
+      const svg = document.getElementById('svgEnergy');
+      const W = 460, H = 300;
+      const mL = 52, mR = 24, mT = 24, mB = 44;
+      const gW = W - mL - mR;
+      const gH = H - mT - mB;
+
+      const yMax = section === 'circular'
+        ? p.D * 0.98
+        : Math.max(yn, yc || 0) * 2.1;
+
+      const yMin = section === 'circular' ? p.D * 0.08 : yMax * 0.06;
+      const pts = [];
+      const steps = 120;
+
+      for (let i = 0; i <= steps; i++) {
+        const y = yMin + (i / steps) * (yMax - yMin);
+        const g = geomProps(section, y, p);
+        if (g.A <= 0) continue;
+        const V = p.Q / g.A;
+        const E = y + (V * V) / (2 * G);
+        if (isFinite(E)) pts.push({ y, E });
+      }
+
+      const eMaxRef = Math.max(En, Emin || 0, yMax) * 1.45;
+      const xScale = e => mL + (Math.min(e, eMaxRef) / eMaxRef) * gW;
+      const yScale = y => mT + gH - (y / yMax) * gH;
+
+      const pathData = pts
+        .filter(pt => pt.E <= eMaxRef * 1.02)
+        .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${xScale(pt.E).toFixed(1)} ${yScale(pt.y).toFixed(1)}`)
+        .join(' ');
+
+      let content = '';
+
+      // Cuadrícula sutil y etiquetas de ejes
+      for (let i = 0; i <= 4; i++) {
+        const vx = (i / 4) * eMaxRef;
+        const px = xScale(vx);
+        content += `
+          <line x1="${px}" y1="${mT}" x2="${px}" y2="${mT + gH}" stroke="#e2e8f0" stroke-width="1" />
+          <text x="${px}" y="${mT + gH + 16}" text-anchor="middle" font-size="10" fill="#64748b">${vx.toFixed(2)}</text>
+        `;
+        const vy = (i / 4) * yMax;
+        const py = yScale(vy);
+        content += `
+          <line x1="${mL}" y1="${py}" x2="${mL + gW}" y2="${py}" stroke="#e2e8f0" stroke-width="1" />
+          <text x="${mL - 7}" y="${py + 3}" text-anchor="end" font-size="10" fill="#64748b">${vy.toFixed(2)}</text>
+        `;
+      }
+
+      // Ejes principales
+      content += `
+        <line x1="${mL}" y1="${mT}" x2="${mL}" y2="${mT + gH}" stroke="#334155" stroke-width="1.5" />
+        <line x1="${mL}" y1="${mT + gH}" x2="${mL + gW}" y2="${mT + gH}" stroke="#334155" stroke-width="1.5" />
+        <text x="${mL + gW / 2}" y="${H - 8}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Energía específica E (m)</text>
+        <text x="15" y="${mT + gH / 2}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155" transform="rotate(-90 15 ${mT + gH / 2})">Tirante y (m)</text>
+      `;
+
+      // Línea de referencia E = y (asíntota a 45° en coordenadas iguales)
+      const diagMax = Math.min(yMax, eMaxRef);
+      content += `
+        <line x1="${xScale(0)}" y1="${yScale(0)}" x2="${xScale(diagMax)}" y2="${yScale(diagMax)}"
+              stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5 5" />
+      `;
+
+      // Curva de Energía Específica
+      content += `<path d="${pathData}" fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round" />`;
+
+      // Punto crítico (Emin, yc)
+      if (yc !== null && Emin !== null && Emin <= eMaxRef) {
+        const cx = xScale(Emin), cy = yScale(yc);
+        content += `
+          <line x1="${mL}" y1="${cy}" x2="${cx}" y2="${cy}" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="3 3" />
+          <line x1="${cx}" y1="${cy}" x2="${cx}" y2="${mT + gH}" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="3 3" />
+          <circle cx="${cx}" cy="${cy}" r="5" fill="#ea580c" stroke="#fff" stroke-width="1.5" />
+          <text x="${cx + 7}" y="${cy - 6}" font-size="10" font-weight="700" fill="#ea580c">y꜀ (${Emin.toFixed(2)}, ${yc.toFixed(2)})</text>
+        `;
+      }
+
+      // Punto normal (En, yn)
+      if (En <= eMaxRef) {
+        const nx = xScale(En), ny = yScale(yn);
+        content += `
+          <line x1="${mL}" y1="${ny}" x2="${nx}" y2="${ny}" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="3 3" />
+          <circle cx="${nx}" cy="${ny}" r="5.5" fill="#0284c7" stroke="#fff" stroke-width="1.5" />
+          <text x="${nx + 8}" y="${ny + 4}" font-size="10" font-weight="700" fill="#0369a1">yₙ (${En.toFixed(2)}, ${yn.toFixed(2)})</text>
+        `;
+      }
+
+      svg.innerHTML = content;
+    }
+
+    // Eventos de pestañas de sección
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('tab-active');
+          b.classList.add('tab-inactive');
+        });
+        btn.classList.remove('tab-inactive');
+        btn.classList.add('tab-active');
+        currentSection = btn.dataset.section;
+        updateVisibility();
+        loadDefaults(currentSection);
+        calculate();
+      });
+    });
+
+    // Eventos de inputs en tiempo real
+    [elQ, elB, elD, elZ, elN, elS].forEach(input => {
+      input.addEventListener('input', calculate);
+    });
+
+    // Selector rápido de material Manning
+    elMat.addEventListener('change', () => {
+      if (elMat.value) {
+        elN.value = elMat.value;
+        calculate();
+      }
+    });
+
+    // Botones de acción
+    document.getElementById('btnReset').addEventListener('click', () => {
+      loadDefaults(currentSection);
+      calculate();
+    });
+
+    document.getElementById('btnPrint').addEventListener('click', () => {
+      window.print();
+    });
+
+    // Inicialización al cargar
+    window.onload = function () {
+      updateVisibility();
+      loadDefaults(currentSection);
+      calculate();
+    };
+  </script>
+</body>
+</html>
